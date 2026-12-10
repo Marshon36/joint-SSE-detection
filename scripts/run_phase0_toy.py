@@ -537,25 +537,46 @@ def main():
         "Joint ML (strong-trained)": lambda g, t_sta, t_1d: predict_model(joint_str_net, g, t_sta, gen.sta_coords_norm, g_std_js, tr_std_js),
     }
 
-    # 4. Fixed FAR = 5% calibration on 1,000 held-out 2019-2020 negatives (q_decoy = 0.25)
-    print("\nCalibrating fixed-FAR thresholds on 1,000 held-out 2019-2020 negative windows (q_decoy=0.25)...")
-    g_neg, ts_neg, t1_neg, _, _, meta_neg = gen.generate_dataset(
+    # 4. Dual FAR evaluation:
+    #    (a) Strict out-of-sample calibration on 2017-2018 validation negatives (target FAR = 5%)
+    #        -> report actual achieved FAR, Mw_50, and real ETS recall on 2019-2020 test data.
+    #    (b) Equal test-period FAR = 5% calibration on 2019-2020 negatives for apples-to-apples
+    #        sensitivity comparison across detectors (isolating intrinsic skill from threshold drift).
+    print("\n[4a] Strict validation calibration on 1,000 val (2017-2018) negatives (q_decoy=0.25)...")
+    g_neg_val, ts_neg_val, t1_neg_val, _, _, meta_neg_val = gen.generate_dataset(
+        "val", n_samples=1000, pos_fraction=0.0, q_decoy=0.25, seed=201
+    )
+    g_neg_test, ts_neg_test, t1_neg_test, _, _, meta_neg_test = gen.generate_dataset(
         "test", n_samples=1000, pos_fraction=0.0, q_decoy=0.25, seed=200
     )
+    val_thresh_far5, val_test_far5, val_test_decoy_far5 = {}, {}, {}
     thresh_far5, thresh_far1, decoy_far5 = {}, {}, {}
     for name, fn in detectors.items():
-        sc_neg = fn(g_neg, ts_neg, t1_neg)
-        thresh_far5[name] = float(np.quantile(sc_neg, 0.95))
-        thresh_far1[name] = float(np.quantile(sc_neg, 0.99))
-        decoy_far5[name] = float((sc_neg[meta_neg["decoy"]] >= thresh_far5[name]).mean())
-        print(f"  {name:28s} | thr(5%)={thresh_far5[name]:7.3f} | decoy-only FAR={decoy_far5[name]*100:5.1f}%")
+        sc_val = fn(g_neg_val, ts_neg_val, t1_neg_val)
+        sc_test = fn(g_neg_test, ts_neg_test, t1_neg_test)
 
-    # 5. Evaluate Detection Probability vs Mw across coupling p
+        # (a) Strict val-calibrated threshold -> achieved test FAR
+        val_thresh_far5[name] = float(np.quantile(sc_val, 0.95))
+        val_test_far5[name] = float((sc_test >= val_thresh_far5[name]).mean())
+        val_test_decoy_far5[name] = float((sc_test[meta_neg_test["decoy"]] >= val_thresh_far5[name]).mean())
+        print(
+            f"  {name:28s} | val thr(5%)={val_thresh_far5[name]:7.3f} | "
+            f"achieved 2019-20 FAR={val_test_far5[name]*100:5.1f}% (decoy={val_test_decoy_far5[name]*100:5.1f}%)"
+        )
+
+        # (b) Equal test-period FAR = 5% threshold
+        thresh_far5[name] = float(np.quantile(sc_test, 0.95))
+        thresh_far1[name] = float(np.quantile(sc_test, 0.99))
+        decoy_far5[name] = float((sc_test[meta_neg_test["decoy"]] >= thresh_far5[name]).mean())
+
+    # 5. Evaluate Detection Probability vs Mw across coupling p (both equal-FAR and val-calibrated)
     mw_grid = [5.2, 5.4, 5.6, 5.8, 6.0, 6.2, 6.4]
     p_grid = [0.0, 0.25, 0.5, 0.75, 1.0]
     recall_far5 = {name: {str(p): [] for p in p_grid} for name in detectors}
     recall_far1 = {name: {str(p): [] for p in p_grid} for name in detectors}
+    val_recall_far5 = {name: {str(p): [] for p in p_grid} for name in detectors}
     mw50_far5 = {name: {} for name in detectors}
+    val_mw50_far5 = {name: {} for name in detectors}
 
     print("\nEvaluating Detection Probability vs. Mw across coupling regimes...")
     for p in p_grid:
@@ -568,10 +589,12 @@ def main():
                 sc = fn(g_pos, ts_pos, t1_pos)
                 recall_far5[name][str(p)].append(float((sc >= thresh_far5[name]).mean()))
                 recall_far1[name][str(p)].append(float((sc >= thresh_far1[name]).mean()))
+                val_recall_far5[name][str(p)].append(float((sc >= val_thresh_far5[name]).mean()))
         for name in detectors:
             mw50_far5[name][str(p)] = interpolate_mw50(mw_grid, recall_far5[name][str(p)])
+            val_mw50_far5[name][str(p)] = interpolate_mw50(mw_grid, val_recall_far5[name][str(p)])
 
-    print("\n=== Minimum Detectable Mw_50 at Fixed FAR = 5% (Phase 0 v2) ===")
+    print("\n=== Minimum Detectable Mw_50 at Equal Test FAR = 5% (Phase 0 v2) ===")
     header = f"{'Method':28s} | " + " | ".join(f"p={p:<4.2f}" for p in p_grid)
     print(header)
     print("-" * len(header))
@@ -580,9 +603,13 @@ def main():
         print(f"{name:28s} | {row_str}")
 
     real_check = evaluate_real_ets(data_dict, gen, detectors, thresh_far5)
+    val_real_check = evaluate_real_ets(data_dict, gen, detectors, val_thresh_far5)
     print(f"\n=== Real 2019-2020 Shikoku ETS Sanity Check (N={real_check['n_events']} events) ===")
-    for name, rec in real_check["recalls_at_far5"].items():
-        print(f"  {name:28s}: {rec*100:5.1f}%")
+    for name in detectors:
+        print(
+            f"  {name:28s}: equal-FAR5={real_check['recalls_at_far5'][name]*100:5.1f}% | "
+            f"val-cal={val_real_check['recalls_at_far5'][name]*100:5.1f}% (test FAR={val_test_far5[name]*100:4.1f}%)"
+        )
 
     results = {
         "mw_grid": mw_grid,
@@ -597,6 +624,15 @@ def main():
         "recall_far1": recall_far1,
         "mw50_far5": mw50_far5,
         "real_ets_check": real_check,
+        "val_calibrated": {
+            "calibration_split": "val (2017-2018)",
+            "thresh_far5": val_thresh_far5,
+            "achieved_test_far5": val_test_far5,
+            "achieved_test_decoy_far5": val_test_decoy_far5,
+            "recall_far5": val_recall_far5,
+            "mw50_far5": val_mw50_far5,
+            "real_ets_check": val_real_check,
+        },
     }
     res_path = os.path.join(RESULTS_DIR, "phase0_toy_results.json")
     with open(res_path, "w") as f:

@@ -53,6 +53,8 @@ Key design principles:
 
 ### Summary of Results (95% Bootstrap CIs, *n* = 200/bin, 5,000 resamples)
 
+#### 1. Equal Test-Period FAR = 5% (Apples-to-Apples Sensitivity Comparison)
+
 | Method | Decoy FAR | *M*<sub>w,50</sub> (*p* = 0) | *M*<sub>w,50</sub> (*p* = 0.50) | *M*<sub>w,50</sub> (*p* = 1.0) | Real 2019–20 ETS (*N* = 15) |
 | --- | ---: | --- | --- | --- | ---: |
 | Matched Filter (Rousset et al., 2017) | 3.8% | 5.95 [5.92, 5.99] | 6.01 [5.97, 6.03] | 5.93 [5.90, 5.96] | 9/15 (60.0%) |
@@ -60,6 +62,18 @@ Key design principles:
 | Geodetic-only ML | 3.8% | 6.06 [6.04, 6.08] | 6.07 [6.06, 6.09] | 6.08 [6.06, 6.09] | 6/15 (40.0%) |
 | **Joint ML (mixed)** | **5.5%** | **6.04 [6.02, 6.06]** | **6.05 [6.03, 6.07]** | **6.03 [6.01, 6.06]** | **10/15 (66.7%)** |
 | Joint ML (strong-only mismatch) | 14.5% | > 6.4 (fails) | 6.03 [5.97, 6.15] | 5.87 [5.84, 5.90] | 10/15 (66.7%) |
+
+#### 2. Strict Validation Calibration (Calibrated at 5% on 2017–2018 → Evaluated on 2019–2020)
+
+| Method | Achieved 2019–20 FAR | Achieved Decoy FAR | *M*<sub>w,50</sub> (*p* = 0) | *M*<sub>w,50</sub> (*p* = 1.0) | Real 2019–20 ETS (*N* = 15) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Matched Filter | 3.8% | 3.0% | 5.98 | 5.96 | 8/15 (53.3%) |
+| Tremor Stacking | 29.1% | 23.8% | 6.02 | 5.94 | 8/15 (53.3%) |
+| Geodetic-only ML | 11.6% | 13.6% | 5.87 | 5.89 | 11/15 (73.3%) |
+| **Joint ML (mixed)** | **11.9%** | **14.0%** | **5.89** | **5.88** | **11/15 (73.3%)** |
+| Joint ML (strong-only mismatch) | 6.2% | 17.4% | > 6.4 (fails) | 5.86 | 10/15 (66.7%) |
+
+*Note on threshold drift:* Calibrating strictly on a single 2-year validation period (2017–2018, ~12 non-overlapping 60-day blocks, also used for early stopping) yields drifted test-period FARs in 2019–2020 due to non-stationary background GNSS noise and finite-sample variance. Consequently, we report both the strict validation-calibrated test FARs above and the equal-FAR = 5% sensitivity comparison, and motivate Aim 2's target-period null-test FAR calibration (station permutation, block bootstrap, time-shifted seismic series).
 
 ---
 
