@@ -134,12 +134,13 @@ def compute_mw50_bootstrap(res, n_bin=200, n_boot=5000, seed=42):
     rng = np.random.default_rng(seed)
     mw_grid = np.asarray(res["mw_grid"], dtype=float)
     p_grid = res["p_grid"]
+    vc = res["val_calibrated"]
     ci = {}
-    for name in res["recall_far5"]:
+    for name in vc["recall_far5"]:
         ci[name] = {}
         for p in p_grid:
-            rec = np.asarray(res["recall_far5"][name][str(p)], dtype=float)
-            pt = res["mw50_far5"][name][str(p)]
+            rec = np.asarray(vc["recall_far5"][name][str(p)], dtype=float)
+            pt = vc["mw50_far5"][name][str(p)]
             draws = rng.binomial(n_bin, np.clip(rec, 0.0, 1.0), size=(n_boot, len(mw_grid))) / float(n_bin)
             mws = np.array([interp_mw50(mw_grid, d) for d in draws])
             valid = mws[~np.isnan(mws)]
@@ -254,12 +255,13 @@ def draw_panel_a(ax):
 
 def draw_panel_b(ax, res, ci):
     p_grid = np.asarray(res["p_grid"], dtype=float)
+    fars = res["val_calibrated"]["achieved_test_far5"]
     styles = {
-        "Joint ML (mixed)": dict(color="#000000", ls="-", marker="o", lw=1.5, ms=4.2, dx=-0.014, label="Joint ML (mixed)"),
-        "Geodetic-only ML": dict(color="#555555", ls="--", marker="s", lw=1.35, ms=3.9, dx=0.014, label="Geodetic-only ML"),
-        "Matched Filter": dict(color="#888888", ls="-.", marker="^", lw=1.25, ms=4.2, dx=0.0, label="Matched Filter"),
-        "Tremor Stacking": dict(color="#333333", ls=":", marker="D", lw=1.25, ms=3.7, dx=0.0, label="Tremor Stacking"),
-        "Joint ML (strong-trained)": dict(color="#777777", ls=(0, (3, 1, 1, 1)), marker="x", lw=1.3, ms=4.8, dx=0.0, label="Joint ML (strong-only)"),
+        "Joint ML (mixed)": dict(color="#000000", ls="-", marker="o", lw=1.5, ms=4.2, dx=-0.015, label=f"Joint mix ({fars['Joint ML (mixed)']*100:.1f}%)"),
+        "Geodetic-only ML": dict(color="#555555", ls="--", marker="s", lw=1.35, ms=3.9, dx=0.015, label=f"Geo. ML ({fars['Geodetic-only ML']*100:.1f}%)"),
+        "Matched Filter": dict(color="#888888", ls="-.", marker="^", lw=1.25, ms=4.2, dx=0.0, label=f"Match. Filt. ({fars['Matched Filter']*100:.1f}%)"),
+        "Tremor Stacking": dict(color="#333333", ls=":", marker="D", lw=1.25, ms=3.7, dx=0.0, label=f"Trem. Stack ({fars['Tremor Stacking']*100:.1f}%)"),
+        "Joint ML (strong-trained)": dict(color="#777777", ls=(0, (3, 1, 1, 1)), marker="x", lw=1.3, ms=4.8, dx=0.0, label=f"Joint str. ({fars['Joint ML (strong-trained)']*100:.1f}%)"),
     }
     for name, st in styles.items():
         xs, ys, yerr_lo, yerr_hi = [], [], [], []
@@ -284,19 +286,19 @@ def draw_panel_b(ax, res, ci):
     ax.set_xticklabels(["0", "0.25", "0.5", "0.75", "1"], fontsize=7.8)
     ax.tick_params(axis="y", labelsize=7.8)
     ax.set_xlim(-0.08, 1.08)
-    ax.set_ylim(6.43, 5.81)
+    ax.set_ylim(6.16, 5.79)
     ax.grid(True, alpha=0.25, lw=0.5)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.legend(
         loc="upper center", bbox_to_anchor=(0.48, -0.24), ncol=2,
         frameon=True, framealpha=0.95, edgecolor="#cccccc",
-        fontsize=7.3, handletextpad=0.35, columnspacing=0.7, handlelength=1.8, borderpad=0.35
+        fontsize=7.0, handletextpad=0.30, columnspacing=0.55, handlelength=1.6, borderpad=0.35
     )
 
 
 def draw_panel_c(ax, res):
-    rc = res["real_ets_check"]
+    rc = res["val_calibrated"]["real_ets_check"]
     n_ev = rc["n_events"]
     order = [
         ("Joint ML (mixed)", "Joint\n(mix)", "#1a1a1a", ""),
@@ -326,7 +328,7 @@ def draw_panel_c(ax, res):
     ax.set_xticklabels([lbl for _, lbl, _, _ in order], fontsize=7.2)
     ax.tick_params(axis="y", labelsize=7.8)
     ax.set_ylabel("Recovered ETS (%)", fontsize=8.3)
-    ax.set_ylim(0, 86)
+    ax.set_ylim(0, 90)
     ax.set_yticks([0, 20, 40, 60, 80])
     ax.set_title(f"(c) Real Shikoku ETS ($N$={n_ev})", fontsize=8.8, fontweight="bold", pad=5)
     ax.grid(True, axis="y", alpha=0.25, lw=0.5)
@@ -334,9 +336,9 @@ def draw_panel_c(ax, res):
     ax.spines["right"].set_visible(False)
     ax.text(
         0.5, -0.25,
-        "FAR = 5% / 60-day window\n(~0.3/yr non-overlapping;\n1,000 negatives, q = 0.25)",
+        "2017–18 val thr. (5%/60d;\n~0.3/yr, q=0.25); legend\nshows 2019–20 test FAR",
         transform=ax.transAxes, ha="center", va="top",
-        fontsize=7.2, style="italic", color="#444444",
+        fontsize=7.0, style="italic", color="#444444",
         bbox=dict(boxstyle="round,pad=0.32", facecolor="#f8f9fa", edgecolor="#cccccc", lw=0.6)
     )
 
