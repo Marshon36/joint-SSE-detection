@@ -34,9 +34,13 @@ Key design principles:
 │   ├── fetch_nied_land_stations.py # Fetch NIED Hi-net station metadata
 │   ├── fetch_shallow_catalogs.py   # Fetch shallow tremor & VLFE catalogs
 │   ├── preprocess_geonet_2005_2020.py  # Detrending, seasonal/step removal, outlier masking
-│   └── run_phase0_toy.py           # End-to-end Phase 0 training, fixed-FAR calibration, and evaluation
+│   ├── run_phase0_toy.py               # End-to-end Phase 0 training, fixed-FAR calibration, and evaluation
+│   ├── plot_network_context.py         # Full Nankai Trough observation network & slow-earthquake map
+│   └── plot_proposal_combined_figure.py # Combined 3-panel Figure 1 (study area, synthetic limits, real ETS check)
+├── figures/
+│   └── jsps_proposal_combined_fig1.{png,pdf}  # Combined 3-panel Figure 1 (11 pt, transparent background)
 └── results/
-    └── phase0_toy_results.json     # Saved Phase 0 training histories, detection limits, and real ETS check
+    └── phase0_toy_results.json         # Saved Phase 0 training histories, detection limits, and real ETS check
 ```
 
 *(Raw and preprocessed datasets are stored locally under `data/` and excluded from version control.)*
@@ -89,6 +93,9 @@ python scripts/preprocess_geonet_2005_2020.py
 
 # 3. Train models, calibrate fixed-FAR thresholds, and run evaluation
 python scripts/run_phase0_toy.py
+
+# 4. Generate combined 3-panel Figure 1 (PNG + PDF, 11 pt, transparent background)
+python scripts/plot_proposal_combined_figure.py
 ```
 
 ---
