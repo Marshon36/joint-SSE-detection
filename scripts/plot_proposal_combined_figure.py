@@ -254,7 +254,7 @@ def draw_panel_a(ax):
     ]
     ax.legend(
         handles=handles, loc="upper center", bbox_to_anchor=(0.48, -0.22),
-        ncol=3, frameon=True, framealpha=0.95, edgecolor="#cccccc",
+        ncol=3, frameon=True, facecolor="none", edgecolor="#cccccc",
         fontsize=11, handletextpad=0.25, columnspacing=0.65, borderpad=0.35, labelspacing=0.3
     )
 
@@ -309,7 +309,7 @@ def draw_panel_b(ax, res, ci):
 
     ax.legend(
         loc="upper center", bbox_to_anchor=(0.48, -0.22), ncol=1,
-        frameon=True, framealpha=0.95, edgecolor="#cccccc",
+        frameon=True, facecolor="none", edgecolor="#cccccc",
         fontsize=11, handletextpad=0.45, handlelength=2.0, borderpad=0.4, labelspacing=0.3
     )
 
@@ -366,12 +366,14 @@ def main():
         "ps.fonttype": 42,
     })
 
-    fig = plt.figure(figsize=(10.4, 4.35), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(10.4, 4.35), dpi=300, facecolor="none")
     gs = fig.add_gridspec(1, 3, width_ratios=[1.42, 1.05, 0.85], wspace=0.30, left=0.055, right=0.985, top=0.86, bottom=0.32)
 
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[0, 1])
     ax_c = fig.add_subplot(gs[0, 2])
+    ax_b.set_facecolor("none")
+    ax_c.set_facecolor("none")
 
     draw_panel_a(ax_a)
     draw_panel_b(ax_b, res, ci)
@@ -384,8 +386,8 @@ def main():
         p = ax_other.get_position()
         ax_other.set_position([p.x0, pos_a.y0, p.width, pos_a.height])
 
-    fig.savefig(f"{OUT_PREFIX}.png", dpi=300, bbox_inches="tight", pad_inches=0.05, facecolor="white")
-    fig.savefig(f"{OUT_PREFIX}.pdf", bbox_inches="tight", pad_inches=0.05, facecolor="white")
+    fig.savefig(f"{OUT_PREFIX}.png", dpi=300, bbox_inches="tight", pad_inches=0.05, transparent=True)
+    fig.savefig(f"{OUT_PREFIX}.pdf", bbox_inches="tight", pad_inches=0.05, transparent=True)
     plt.close(fig)
     print(f"Saved: {OUT_PREFIX}.png and {OUT_PREFIX}.pdf")
 
