@@ -245,16 +245,17 @@ def draw_panel_a(ax):
         Line2D([0], [0], marker="^", color="none", mfc="#1a1a1a", mec="white", mew=0.5, ms=7.5, label="DONET"),
         Line2D([0], [0], marker="^", color="none", mfc="white", mec="#1a1a1a", mew=0.8, ms=7.5, label="N-net"),
         Line2D([0], [0], marker=">", color="none", mfc="#888888", mec="none", ms=7.0, label="GEONET"),
-        Line2D([0], [0], marker="o", color="none", mfc="#555555", mec="none", ms=5.5, label="Deep tremor"),
+        Line2D([0], [0], marker="v", color="none", mfc="#222222", mec="none", ms=7.0, label="Hi-net"),
         Line2D([0], [0], marker="*", color="none", mfc="#111111", mec="white", mew=0.5, ms=9.5, label="Borehole SSE"),
         Line2D([0], [0], marker="s", color="none", mfc="#1a1a1a", mec="white", mew=0.6, ms=6.8, label="GNSS-A SSE"),
+        Line2D([0], [0], marker="o", color="none", mfc="#555555", mec="none", ms=5.5, label="Deep tremor"),
         Line2D([0], [0], marker="o", color="none", mfc="white", mec="#111111", mew=0.9, ms=6.5, label="Deep ETS"),
         Line2D([0], [0], marker="D", color="none", mfc="white", mec="#222222", mew=0.7, ms=6.0, label="Shallow VLFE"),
     ]
     ax.legend(
-        handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.22),
-        ncol=2, frameon=True, framealpha=0.95, edgecolor="#cccccc",
-        fontsize=11, handletextpad=0.35, columnspacing=1.0, borderpad=0.4, labelspacing=0.25
+        handles=handles, loc="upper center", bbox_to_anchor=(0.48, -0.22),
+        ncol=3, frameon=True, framealpha=0.95, edgecolor="#cccccc",
+        fontsize=11, handletextpad=0.25, columnspacing=0.65, borderpad=0.35, labelspacing=0.3
     )
 
 
